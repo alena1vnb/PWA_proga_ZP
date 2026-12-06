@@ -1,122 +1,232 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<title>Случайная точка на карте</title>
-<!-- ВСТАВЬ СВОЙ API-КЛЮЧ ЯНДЕКС.КАРТ ВМЕСТО YOUR_JSAPI_KEY -->
-<script src="https://api-maps.yandex.ru/2.1/?apikey=a7522a5f-05d9-4861-b021-49442e2ce3f3&lang=ru_RU" type="text/javascript"></script>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Комбайн</title>
 <style>
-  body { font-family: Arial, sans-serif; margin: 0; padding: 0; }
-  #controls { padding: 12px; background: #f2f2f2; }
-  #controls input { width: 100px; margin-right: 8px; }
-  #map { width: 100%; height: 85vh; }
-  button { padding: 6px 14px; cursor: pointer; }
-  #status { margin-left: 10px; color: #555; }
-</style>
-</head>
-<body>
-
-<div id="controls">
-  Широта: <input id="lat" type="number" step="0.0001">
-  Долгота: <input id="lon" type="number" step="0.0001">
-  Радиус (м): <input id="radius" type="number" value="1000">
-  <button id="geoBtn">Моё местоположение</button>
-  <button id="genBtn">Сгенерировать точку</button>
-  <span id="status"></span>
-</div>
-
-<div id="map"></div>
-
+:root{--bg:#14161c;--c1:#1f222b;--c2:#2a2e39;--tx:#e8eaf0;--mut:#8a90a2;--ac:#8ab4ff;--bad:#ff8585;--ok:#a6e3a1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#main{flex:1;overflow-y:auto;padding:12px 14px 90px}
+nav{display:flex;background:var(--c1);padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+nav button{flex:1;background:none;border:0;padding:8px 0;color:var(--mut);font-size:11px;border-radius:12px}
+nav button span{display:block;font-size:20px}
+nav button.on{color:var(--ac);background:var(--c2)}
+h2{margin:6px 2px 10px;font-size:20px}h3{margin:18px 2px 8px;font-size:15px;color:var(--mut);font-weight:600}
+.card{background:var(--c1);border-radius:16px;padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:8px}.sp{flex:1}
+.btn{background:var(--c2);border:0;border-radius:12px;padding:10px 14px}
+.btn.p{background:var(--ac);color:#10131a;font-weight:600}.btn.d{color:var(--bad)}
+.mut{color:var(--mut);font-size:13px}.emp{text-align:center;color:var(--mut);padding:18px 8px;font-size:14px}
+select,input[type=text],input[type=number],input[type=time],textarea{background:var(--c2);border:0;border-radius:10px;padding:10px;width:100%}
+select.job{background:none;font-size:20px;font-weight:600;width:auto;padding:4px}
+.mh{display:flex;align-items:center;justify-content:space-between;background:var(--c1);border-radius:16px;padding:6px;margin:8px 0}
+.mh button{background:var(--c2);border:0;border-radius:12px;width:44px;height:44px;font-size:20px}
+.mh b{font-size:18px;text-transform:capitalize}
+.wd,.gr{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.wd{color:var(--mut);font-size:12px;margin:4px 0}
+.gr{background:var(--c1);border-radius:16px;padding:6px 2px;gap:2px 0}
+.gr i{min-height:60px}
+.day{min-height:60px;margin:0 1px;border-radius:10px;padding:5px 1px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:500;position:relative}
+.day.sel{outline:2px solid var(--tx)}.day.today span{color:var(--ac);font-weight:800}
+.day em{font-style:normal;font-size:10px;color:#1b1d24;border-radius:4px;padding:1px 3px;max-width:96%;overflow:hidden;white-space:nowrap}
+.day u{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--ac)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+.chip{flex:none;border:2px solid transparent;border-radius:12px;padding:8px 12px;background:var(--c2);font-size:14px}
+.chip.on{border-color:var(--tx)}.chip.t{color:#1b1d24;font-weight:600}
+.tk{display:flex;align-items:center;gap:10px;background:var(--c1);border-radius:14px;padding:6px 12px 6px 6px;margin-bottom:6px}
+.tk span{flex:1;padding:8px 0}.tk.dn span{text-decoration:line-through;color:var(--mut)}
+.ck{width:34px;height:34px;border-radius:50%;border:2px solid var(--mut);background:none;color:transparent;flex:none}
+.ck.on{background:var(--ok);border-color:var(--ok);color:#10131a}
+.warn{background:#3a2a2e;border-radius:14px;padding:12px;margin-bottom:10px}
+.fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--ac);color:#10131a;font-size:30px;box-shadow:0 6px 18px #0008}
+.nt{background:var(--c1);border-radius:16px;padding:12px;margin-bottom:8px}.nt b{display:block}
+.nt p{margin:4px 0 0;color:var(--mut);font-size:14px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#sh,#ed{position:fixed;inset:0;display:none;z-index:9}#sh.on,#ed.on{display:block}
+.bk{position:absolute;inset:0;background:#000a}
+.pn{position:absolute;left:0;right:0;bottom:0;max-height:88dvh;overflow-y:auto;background:var(--c1);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.pn label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+#ed{background:var(--bg);overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 14px 40px}
+#ed .tt{font-size:20px;font-weight:700;background:none;padding:10px 2px}
+#ed textarea{background:none;min-height:140px;padding:6px 2px;resize:none}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:38px;height:38px;border-radius:10px;border:2px solid transparent}.sw button.on{border-color:#fff}
+.big{font-size:26px;font-weight:700}.g3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.img{position:relative;margin:6px 0}.img img{width:100%;border-radius:12px;display:block}
+.img button{position:absolute;top:6px;right:6px;border:0;border-radius:50%;width:32px;height:32px;background:#000a;color:#fff}
+.li{display:flex;align-items:center;gap:8px;margin:2px 0}.li input[type=text]{background:none;padding:8px 2px}
+.li.dn input[type=text]{text-decoration:line-through;color:var(--mut)}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="app"><div id="main"></div>
+<nav>
+<button data-act="tab" data-t="cal"><span>📅</span>Календарь</button>
+<button data-act="tab" data-t="st"><span>📊</span>Статистика</button>
+<button data-act="tab" data-t="nt"><span>📝</span>Заметки</button>
+<button data-act="tab" data-t="set"><span>⚙️</span>Настройки</button>
+</nav></div>
+<div id="sh"></div><div id="ed"></div>
 <script>
-let map, userPlacemark, resultPlacemark, circle;
-
-ymaps.ready(init);
-
-function init() {
-    map = new ymaps.Map("map", {
-        center: [55.751244, 37.618423], // Москва по умолчанию
-        zoom: 12
-    });
-
-    document.getElementById("geoBtn").addEventListener("click", useMyLocation);
-    document.getElementById("genBtn").addEventListener("click", generatePoint);
-
-    // Клик по карте — установить центр вручную
-    map.events.add("click", function (e) {
-        const coords = e.get("coords");
-        document.getElementById("lat").value = coords[0].toFixed(6);
-        document.getElementById("lon").value = coords[1].toFixed(6);
-        setUserPoint(coords);
-    });
-}
-
-function useMyLocation() {
-    if (!navigator.geolocation) {
-        alert("Геолокация не поддерживается браузером");
-        return;
-    }
-    navigator.geolocation.getCurrentPosition(function (pos) {
-        const coords = [pos.coords.latitude, pos.coords.longitude];
-        document.getElementById("lat").value = coords[0].toFixed(6);
-        document.getElementById("lon").value = coords[1].toFixed(6);
-        map.setCenter(coords, 14);
-        setUserPoint(coords);
-    }, function () {
-        alert("Не удалось определить местоположение");
-    });
-}
-
-function setUserPoint(coords) {
-    if (userPlacemark) map.geoObjects.remove(userPlacemark);
-    userPlacemark = new ymaps.Placemark(coords, { hintContent: "Центр" }, { preset: "islands#blueCircleIcon" });
-    map.geoObjects.add(userPlacemark);
-}
-
-function drawRadius(coords, radius) {
-    if (circle) map.geoObjects.remove(circle);
-    circle = new ymaps.Circle([coords, radius], {}, {
-        fillColor: "#3388ff33",
-        strokeColor: "#3388ff",
-        strokeWidth: 2
-    });
-    map.geoObjects.add(circle);
-}
-
-function generatePoint() {
-    const lat = parseFloat(document.getElementById("lat").value);
-    const lon = parseFloat(document.getElementById("lon").value);
-    const radius = parseFloat(document.getElementById("radius").value);
-    const status = document.getElementById("status");
-
-    if (isNaN(lat) || isNaN(lon) || isNaN(radius)) {
-        alert("Заполни широту, долготу и радиус (или укажи местоположение / кликни по карте)");
-        return;
-    }
-
-    status.textContent = "Генерация...";
-    drawRadius([lat, lon], radius);
-
-    fetch(`/api/random_point?lat=${lat}&lon=${lon}&radius=${radius}`)
-        .then(r => r.json())
-        .then(data => {
-            if (data.error) {
-                status.textContent = "Ошибка: " + data.error;
-                return;
-            }
-            status.textContent = `Готово (попыток: ${data.attempts})`;
-            if (resultPlacemark) map.geoObjects.remove(resultPlacemark);
-            resultPlacemark = new ymaps.Placemark([data.lat, data.lon], {
-                hintContent: "Случайная точка",
-                balloonContent: `${data.lat.toFixed(6)}, ${data.lon.toFixed(6)}`
-            }, { preset: "islands#redCircleIcon" });
-            map.geoObjects.add(resultPlacemark);
-            map.setBounds(map.geoObjects.getBounds(), { checkZoomRange: true, zoomMargin: 30 });
-        })
-        .catch(err => {
-            status.textContent = "Ошибка запроса к серверу";
-            console.error(err);
-        });
-}
-</script>
-</body>
-</html>
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9),pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽',hrs=h=>(+h.toFixed(1))+' ч';
+const MN=d=>d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).replace(' г.','');
+const COL=['#f5c2e7','#cdb4f6','#a6e3a1','#fbd38d','#8ed1fc','#f9a8a8','#9be7d8','#e6e6a0'];
+const DOW=['вс','пн','вт','ср','чт','пт','сб'],today=ymd(new Date());
+let db,S={tab:'cal',month:new Date(),smonth:new Date(),sel:today,brush:null,sort:'date',trash:false};
+/* ---------- storage ---------- */
+const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('combo',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const dbGet=async()=>{const d=await idb();return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get('db');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})};
+let tm;const save=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const d=await idb();d.transaction('kv','readwrite').objectStore('kv').put(db,'db')},250)};
+const fresh=()=>({jobs:[{id:'j1',name:'Моя работа'}],job:'j1',tpls:[],shifts:{},tasks:[],notes:[],lastBackup:0});
+/* ---------- logic ---------- */
+const tpl=id=>db.tpls.find(t=>t.id==id),mins=t=>{const[h,m]=(t||'0:0').split(':');return +h*60+ +m};
+function calc(t){let s=mins(t.s),e=mins(t.e);if(e<=s)e+=1440;const h=(e-s)/60;
+ if(t.type=='fixed')return{h,pay:+t.fixed||0};
+ const am=Math.max(0,Math.min(e,mins(t.split||'18:00'))-s)/60;return{h,pay:am*(+t.am||0)+(h-am)*(+t.ev||0)}}
+function sum(a,b){let h=0,p=0,n=0;for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const t=tpl(db.shifts[db.job+'|'+ymd(d)]);if(t){const c=calc(t);h+=c.h;p+=c.pay;n++}}return{h,p,n}}
+const occurs=(t,k)=>t.rep=='none'?t.date==k:k>=t.date&&(t.rep=='daily'||t.days.includes(parse(k).getDay()));
+const tasksFor=k=>db.tasks.filter(t=>!t.archived&&occurs(t,k));
+const overdue=()=>db.tasks.filter(t=>!t.archived&&t.rep=='none'&&t.date<today&&!t.done[t.date]);
+function sweep(){let ch=0;overdue().forEach(t=>{if(t.warn&&t.warn<today){t.archived=true;ch=1}else if(!t.warn){t.warn=today;ch=1}});if(ch)save()}
+/* ---------- views ---------- */
+function cal(){const y=S.month.getFullYear(),m=S.month.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+ let c='<i></i>'.repeat(off);
+ for(let d=1;d<=n;d++){const k=ymd(new Date(y,m,d)),t=tpl(db.shifts[db.job+'|'+k]);
+  c+=`<b class="day${k==S.sel?' sel':''}${k==today?' today':''}" data-act="day" data-d="${k}"><span>${d}</span>${t?`<em style="background:${t.color}">${esc(t.name)}</em>`:''}${tasksFor(k).length?'<u></u>':''}</b>`}
+ const ms=sum(new Date(y,m,1),new Date(y,m+1,0)),od=overdue(),tl=db.tpls.filter(t=>t.job==db.job);
+ const old=!db.lastBackup&&(Object.keys(db.shifts).length||db.notes.length)||db.lastBackup&&Date.now()-db.lastBackup>12096e5;
+ const sk=db.shifts[db.job+'|'+S.sel],st=tpl(sk),tk=tasksFor(S.sel);
+ return `<div class="row"><select class="job" data-act="jobsel">${db.jobs.map(j=>`<option value="${j.id}"${j.id==db.job?' selected':''}>${esc(j.name)}</option>`).join('')}</select></div>
+ ${old?`<div class="card row"><span class="sp mut">Бэкап давно не делали. Данные живут только в этом телефоне.</span><button class="btn p" data-act="export">Сохранить</button></div>`:''}
+ ${od.length?`<div class="warn"><b>Просрочено: ${od.length}</b><div class="mut">${od.slice(0,3).map(t=>esc(t.title)).join(', ')}${od.length>3?'…':''}<br>Если не ответить до завтра, уедет в архив само.</div><div class="row" style="margin-top:8px"><button class="btn p" data-act="odmove">На сегодня</button><button class="btn" data-act="odarch">В архив</button></div></div>`:''}
+ <div class="mh"><button data-act="mv" data-n="-1">‹</button><b data-act="today">${MN(S.month)}</b><button data-act="mv" data-n="1">›</button></div>
+ <div class="wd">${['пн','вт','ср','чт','пт','сб','вс'].map(x=>`<span>${x}</span>`).join('')}</div><div class="gr">${c}</div>
+ <div class="mut" style="margin:8px 2px">Смен: ${ms.n} · ${hrs(ms.h)} · <b style="color:var(--tx)">${rub(ms.p)}</b></div>
+ <div class="chips"><button class="chip${!S.brush?' on':''}" data-act="brush">👆 Выбор дня</button>
+ ${tl.map(t=>`<button class="chip t${S.brush==t.id?' on':''}" style="background:${t.color}" data-act="brush" data-id="${t.id}">${esc(t.name)}</button>`).join('')}
+ <button class="chip${S.brush=='erase'?' on':''}" data-act="brush" data-id="erase">🧽 Стереть</button><button class="chip" data-act="tpl">＋ Шаблон</button></div>
+ ${tl.length?'':'<div class="emp">Шаблонов смен пока нет. Создай первый кнопкой «＋ Шаблон»: дальше смены ставятся в два тапа.</div>'}
+ <h3>${parse(S.sel).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}</h3>
+ ${st?`<div class="card row"><span class="chip t" style="background:${st.color}">${esc(st.name)}</span><span class="sp mut">${st.s}–${st.e} · ${hrs(calc(st).h)}</span><b>${rub(calc(st).pay)}</b></div>`:''}
+ ${tk.map(t=>`<div class="tk${t.done[S.sel]?' dn':''}"><button class="ck${t.done[S.sel]?' on':''}" data-act="tchk" data-id="${t.id}">✓</button><span data-act="tedit" data-id="${t.id}">${esc(t.title)}</span>${t.rep!='none'?'<small class="mut">↻</small>':''}</div>`).join('')||'<div class="emp">Дел нет. Подозрительно спокойно.</div>'}
+ <button class="btn p" style="width:100%" data-act="tadd">＋ Дело на этот день</button>`}
+function stats(){const y=S.smonth.getFullYear(),m=S.smonth.getMonth(),bars=[];
+ for(let i=11;i>=0;i--){const f=new Date(y,m-i,1);bars.push({l:f.toLocaleDateString('ru-RU',{month:'short'}).replace('.',''),v:sum(f,new Date(f.getFullYear(),f.getMonth()+1,0)).p,c:!i})}
+ const mx=Math.max(1,...bars.map(b=>b.v));
+ const svg=bars.map((b,i)=>{const h=b.v/mx*120,x=i*29.5+4;return `<rect x="${x}" y="${150-h}" width="22" height="${Math.max(h,2)}" rx="5" fill="${b.c?'#8ab4ff':'#3a4050'}"/><text x="${x+11}" y="168" font-size="8.5" fill="#8a90a2" text-anchor="middle">${b.l}</text>${b.v?`<text x="${x+11}" y="${145-h}" font-size="8.5" fill="#e8eaf0" text-anchor="middle">${(b.v/1000).toFixed(b.v>=1e4?0:1)}к</text>`:''}`}).join('');
+ const A=sum(new Date(y,m,1),new Date(y,m,15)),B=sum(new Date(y,m,16),new Date(y,m+1,0)),nx=new Date(y,m+1,1);
+ return `<h2>Статистика</h2><div class="mh"><button data-act="smv" data-n="-1">‹</button><b>${MN(S.smonth)}</b><button data-act="smv" data-n="1">›</button></div>
+ <div class="card"><div class="mut">Аванс (1–15) · выплата 25 ${new Date(y,m,1).toLocaleDateString('ru-RU',{month:'long'})}</div><div class="big">${rub(A.p)}</div><div class="mut">${A.n} смен · ${hrs(A.h)}</div></div>
+ <div class="card"><div class="mut">Остаток (16–конец) · выплата 10 ${nx.toLocaleDateString('ru-RU',{month:'long'})}</div><div class="big">${rub(B.p)}</div><div class="mut">${B.n} смен · ${hrs(B.h)}</div></div>
+ <div class="card"><div class="mut">Итого за месяц</div><div class="big" style="color:var(--ac)">${rub(A.p+B.p)}</div><div class="mut">${A.n+B.n} смен · ${hrs(A.h+B.h)}</div></div>
+ <h3>Заработок по месяцам</h3><div class="card"><svg viewBox="0 0 360 176" width="100%">${svg}</svg></div>`}
+const nlen=n=>(n.title+n.body+n.items.map(i=>i.t).join('')).length;
+function notes(){let l=db.notes.filter(n=>S.trash?n.del:!n.del);
+ l.sort((a,b)=>S.trash?b.del-a.del:(b.pin-a.pin)||(S.sort=='len'?nlen(b)-nlen(a):b.updated-a.updated));
+ return `<h2>${S.trash?'Корзина':'Заметки'}</h2><div class="chips">
+ <button class="chip${S.sort=='date'?' on':''}" data-act="nsort" data-s="date">По дате</button><button class="chip${S.sort=='len'?' on':''}" data-act="nsort" data-s="len">По длине</button>
+ <button class="chip${S.trash?' on':''}" data-act="ntrash">🗑 Корзина</button></div>
+ ${l.map(n=>`<div class="nt" data-act="${S.trash?'':'nedit'}" data-id="${n.id}">${n.pin?'📌 ':''}<b>${esc(n.title||'Без названия')}</b><p>${esc(n.body||n.items.map(i=>i.t).join(', ')||(n.imgs.length?'📷 '+n.imgs.length:''))}</p>
+ ${S.trash?`<div class="row" style="margin-top:8px"><button class="btn" data-act="nrest" data-id="${n.id}">Вернуть</button><button class="btn d" data-act="nkill" data-id="${n.id}">Удалить навсегда</button></div>`:''}</div>`).join('')||`<div class="emp">${S.trash?'Корзина пуста. Как кошелёк за день до аванса.':'Пусто. Мысли где-то бродят, лови их.'}</div>`}
+ ${S.trash?'':'<button class="fab" data-act="nnew">＋</button>'}`}
+function settings(){const tl=db.tpls.filter(t=>t.job==db.job),ar=db.tasks.filter(t=>t.archived).length;
+ return `<h2>Настройки</h2><h3>Работа</h3><div class="card"><select data-act="jobsel">${db.jobs.map(j=>`<option value="${j.id}"${j.id==db.job?' selected':''}>${esc(j.name)}</option>`).join('')}</select>
+ <div class="row" style="margin-top:8px"><button class="btn" data-act="jren">Переименовать</button><button class="btn" data-act="jadd">＋ Новая работа</button></div></div>
+ <h3>Шаблоны смен и событий</h3>
+ ${tl.map(t=>`<div class="card row" data-act="tpl" data-id="${t.id}"><span class="chip t" style="background:${t.color}">${esc(t.name)}</span><span class="sp mut">${t.s}–${t.e} · ${t.type=='fixed'?'оклад':'почасовая'}</span><b>${rub(calc(t).pay)}</b></div>`).join('')||'<div class="emp">Пока пусто. Смена, отпуск, больничный, «хочу домой»: всё создаётся здесь.</div>'}
+ <button class="btn p" style="width:100%" data-act="tpl">＋ Новый шаблон</button>
+ <h3>Бэкап</h3><div class="card"><div class="mut" style="margin-bottom:8px">Всё в одном JSON-файле: смены, задачи, заметки с фото. Последний: ${db.lastBackup?new Date(db.lastBackup).toLocaleString('ru-RU'):'ещё не делали'}</div>
+ <div class="row"><button class="btn p sp" data-act="export">Экспорт</button><button class="btn sp" data-act="import">Импорт</button></div><input id="imp" type="file" accept=".json,application/json" hidden></div>
+ <h3>Архив задач</h3><button class="btn" style="width:100%" data-act="archive">Открыть архив (${ar})</button>`}
+function render(){$('#main').innerHTML={cal,st:stats,nt:notes,set:settings}[S.tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==S.tab))}
+/* ---------- sheets ---------- */
+const sheet=h=>{$('#sh').innerHTML=`<div class="bk" data-act="close"></div><div class="pn">${h}</div>`;$('#sh').classList.add('on')},closeSheet=()=>$('#sh').classList.remove('on');
+function taskSheet(id){const t=id?db.tasks.find(x=>x.id==id):{title:'',rep:'none',days:[]};
+ sheet(`<h2>${id?'Дело':'Новое дело'}</h2><input type="text" id="k_t" value="${esc(t.title)}" placeholder="Что сделать?">
+ <label>Повтор</label><select id="k_r" onchange="$('#k_d').hidden=this.value!='dow'"><option value="none"${t.rep=='none'?' selected':''}>Не повторять</option><option value="daily"${t.rep=='daily'?' selected':''}>Каждый день</option><option value="dow"${t.rep=='dow'?' selected':''}>По дням недели</option></select>
+ <div id="k_d" class="row" style="flex-wrap:wrap;margin-top:8px" ${t.rep=='dow'?'':'hidden'}>${[1,2,3,4,5,6,0].map(d=>`<label style="margin:0"><input type="checkbox" value="${d}"${t.days.includes(d)?' checked':''}> ${DOW[d]}</label>`).join('')}</div>
+ <div class="row" style="margin-top:16px"><button class="btn p sp" data-act="tsave" data-id="${id||''}">Сохранить</button>${id?`<button class="btn d" data-act="tarch" data-id="${id}">В архив</button>`:''}</div>`)}
+let T;
+function tplSheet(id){T=id?{...tpl(id)}:{id:uid(),job:db.job,name:'',color:COL[0],type:'hourly',s:'17:00',e:'23:00',split:'18:00',am:'',ev:'',fixed:'',isNew:1};
+ sheet(`<h2>${id?'Шаблон':'Новый шаблон'}</h2><label>Название (на плашке)</label><input type="text" id="t_n" value="${esc(T.name)}" placeholder="17/23 или Отпуск">
+ <label>Цвет</label><div class="sw">${COL.map(c=>`<button style="background:${c}" class="${c==T.color?'on':''}" data-act="pick" data-c="${c}"></button>`).join('')}</div>
+ <label>Оплата</label><select id="t_y" onchange="$('#t_h').hidden=this.value!='hourly';$('#t_f').hidden=this.value!='fixed'"><option value="hourly"${T.type=='hourly'?' selected':''}>Почасовая (утро/вечер)</option><option value="fixed"${T.type=='fixed'?' selected':''}>Фикс за смену</option></select>
+ <div class="g3"><div><label>Начало</label><input type="time" id="t_s" value="${T.s}"></div><div><label>Конец</label><input type="time" id="t_e" value="${T.e}"></div></div>
+ <div id="t_h" ${T.type=='hourly'?'':'hidden'}><label>Вечерняя ставка с</label><input type="time" id="t_p" value="${T.split}"><div class="g3"><div><label>Утро, ₽/ч</label><input type="number" id="t_a" value="${T.am}" inputmode="decimal"></div><div><label>Вечер, ₽/ч</label><input type="number" id="t_v" value="${T.ev}" inputmode="decimal"></div></div></div>
+ <div id="t_f" ${T.type=='fixed'?'':'hidden'}><label>Сумма за смену, ₽ (0 для отпуска или выходного)</label><input type="number" id="t_x" value="${T.fixed}" inputmode="decimal"></div>
+ <div class="row" style="margin-top:16px"><button class="btn p sp" data-act="tplsave">Сохранить</button>${id?`<button class="btn d" data-act="tpldel" data-id="${id}">Удалить</button>`:''}</div>`)}
+function archSheet(){const l=db.tasks.filter(t=>t.archived);
+ sheet(`<h2>Архив задач</h2>${l.map(t=>`<div class="tk"><span>${esc(t.title)}<br><small class="mut">${t.date}</small></span><button class="btn" data-act="arest" data-id="${t.id}">Вернуть</button><button class="btn d" data-act="akill" data-id="${t.id}">✕</button></div>`).join('')||'<div class="emp">Архив пуст. Пока ничего не потеряно.</div>'}`)}
+/* ---------- note editor ---------- */
+function edit(id){S.ed=id;const n=db.notes.find(x=>x.id==id);
+ $('#ed').innerHTML=`<div class="row"><button class="btn" data-act="nclose">‹ Назад</button><span class="sp"></span><button class="btn" data-act="npin">${n.pin?'📌 Открепить':'📌 Закрепить'}</button><button class="btn d" data-act="ndel">🗑</button></div>
+ <input type="text" class="tt" data-f="title" value="${esc(n.title)}" placeholder="Название">
+ <textarea data-f="body" placeholder="Текст заметки" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(n.body)}</textarea>
+ ${n.items.map((i,x)=>`<div class="li${i.d?' dn':''}"><button class="ck${i.d?' on':''}" data-act="icheck" data-i="${x}">✓</button><input type="text" data-i="${x}" value="${esc(i.t)}"><button class="btn" data-act="idel" data-i="${x}">✕</button></div>`).join('')}
+ <div class="row" style="margin:10px 0"><button class="btn" data-act="iadd">☑ Пункт</button><button class="btn" data-act="iph">📷 Фото</button></div><input id="ph" type="file" accept="image/*" multiple hidden>
+ ${n.imgs.map((s,x)=>`<div class="img"><img src="${s}"><button data-act="imgdel" data-i="${x}">✕</button></div>`).join('')}`;
+ $('#ed').classList.add('on')}
+const curNote=()=>db.notes.find(x=>x.id==S.ed);
+const shrink=f=>new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.8))};i.src=URL.createObjectURL(f)});
+/* ---------- events ---------- */
+const val=id=>$(id)?.value;
+document.addEventListener('input',e=>{const n=S.ed&&curNote(),t=e.target;if(!n)return;
+ if(t.dataset.f){n[t.dataset.f]=t.value}else if(t.dataset.i&&t.type=='text'){n.items[t.dataset.i].t=t.value}else return;n.updated=Date.now();save()});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.id=='ph'){const n=curNote();for(const f of t.files)n.imgs.push(await shrink(f));n.updated=Date.now();save();edit(n.id)}
+ if(t.id=='imp'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());if(!d.jobs||!d.tpls)throw 0;if(confirm('Заменить все текущие данные данными из файла?')){db=d;save();render()}}catch{alert('Не похоже на бэкап этого приложения.')}t.value=''}
+ if(t.dataset.act=='jobsel'){db.job=t.value;save();render()}});
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName=='SELECT')return;const d=el.dataset,a=d.act,id=d.id;
+ const tk=()=>db.tasks.find(t=>t.id==id),nt=()=>db.notes.find(n=>n.id==id);
+ switch(a){
+ case'tab':S.tab=d.t;break;
+ case'mv':S.month=new Date(S.month.getFullYear(),S.month.getMonth()+ +d.n,1);break;
+ case'smv':S.smonth=new Date(S.smonth.getFullYear(),S.smonth.getMonth()+ +d.n,1);break;
+ case'today':S.month=new Date();S.sel=today;break;
+ case'brush':S.brush=id||null;break;
+ case'day':{S.sel=d.d;if(S.brush){const k=db.job+'|'+d.d;if(S.brush=='erase'||db.shifts[k]==S.brush)delete db.shifts[k];else db.shifts[k]=S.brush;save()}break}
+ case'jren':{const n=prompt('Название работы',db.jobs.find(j=>j.id==db.job).name);if(n)db.jobs.find(j=>j.id==db.job).name=n;save();break}
+ case'jadd':{const n=prompt('Название новой работы');if(n){const j={id:uid(),name:n};db.jobs.push(j);db.job=j.id;save()}break}
+ case'close':closeSheet();return;
+ case'tadd':taskSheet();return;case'tedit':taskSheet(id);return;
+ case'tsave':{const title=val('#k_t').trim();if(!title)return;const rep=val('#k_r'),days=[...document.querySelectorAll('#k_d input:checked')].map(x=>+x.value);
+  if(rep=='dow'&&!days.length)return alert('Выбери хотя бы один день недели');
+  if(id){Object.assign(tk(),{title,rep,days})}else db.tasks.push({id:uid(),title,rep,days,date:S.sel,done:{},archived:false});save();closeSheet();break}
+ case'tchk':{const t=tk();t.done[S.sel]=!t.done[S.sel];save();break}
+ case'tarch':tk().archived=true;save();closeSheet();break;
+ case'odmove':overdue().forEach(t=>{t.date=today;delete t.warn});save();break;
+ case'odarch':overdue().forEach(t=>t.archived=true);save();break;
+ case'archive':archSheet();return;
+ case'arest':{const t=tk();t.archived=false;delete t.warn;if(t.rep=='none'&&t.date<today)t.date=today;save();archSheet();render();return}
+ case'akill':db.tasks=db.tasks.filter(t=>t.id!=id);save();archSheet();return;
+ case'tpl':tplSheet(id);return;
+ case'pick':{T.color=d.c;document.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',b.dataset.c==d.c));return}
+ case'tplsave':{const s=val('#t_s'),en=val('#t_e'),ty=val('#t_y');Object.assign(T,{name:val('#t_n').trim()||s.replace(':00','')+'/'+en.replace(':00',''),type:ty,s,e:en,split:val('#t_p')||'18:00',am:val('#t_a')||'',ev:val('#t_v')||'',fixed:val('#t_x')||''});
+  const isNew=T.isNew;delete T.isNew;if(isNew)db.tpls.push(T);else db.tpls[db.tpls.findIndex(t=>t.id==T.id)]=T;save();closeSheet();break}
+ case'tpldel':if(!confirm('Удалить шаблон и все смены с ним в календаре?'))return;db.tpls=db.tpls.filter(t=>t.id!=id);for(const k in db.shifts)if(db.shifts[k]==id)delete db.shifts[k];if(S.brush==id)S.brush=null;save();closeSheet();break;
+ case'export':{const b=new Blob([JSON.stringify(db)],{type:'application/json'}),u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download='combo-backup-'+today+'.json';x.click();db.lastBackup=Date.now();save();setTimeout(()=>URL.revokeObjectURL(u),5e3);break}
+ case'import':$('#imp').click();return;
+ case'nsort':S.sort=d.s;break;case'ntrash':S.trash=!S.trash;break;
+ case'nnew':{const n={id:uid(),title:'',body:'',items:[],imgs:[],pin:false,created:Date.now(),updated:Date.now(),del:0};db.notes.push(n);edit(n.id);return}
+ case'nedit':edit(id);return;
+ case'nrest':nt().del=0;save();break;
+ case'nkill':if(!confirm('Удалить навсегда?'))return;db.notes=db.notes.filter(n=>n.id!=id);save();break;
+ case'nclose':{const n=curNote();if(!n.title&&!n.body&&!n.items.length&&!n.imgs.length)db.notes=db.notes.filter(x=>x!=n);else n.items=n.items.filter(i=>i.t.trim()||0);save();S.ed=null;$('#ed').classList.remove('on');break}
+ case'npin':{const n=curNote();n.pin=!n.pin;n.updated=Date.now();save();edit(n.id);return}
+ case'ndel':{curNote().del=Date.now();save();S.ed=null;$('#ed').classList.remove('on');break}
+ case'iadd':curNote().items.push({t:'',d:false});edit(S.ed);[...document.querySelectorAll('#ed .li input[type=text]')].pop()?.focus();return;
+ case'icheck':{const i=curNote().items[d.i];i.d=!i.d;save();edit(S.ed);return}
+ case'idel':curNote().items.splice(d.i,1);save();edit(S.ed);return;
+ case'iph':$('#ph').click();return;
+ case'imgdel':curNote().imgs.splice(d.i,1);save();edit(S.ed);return;
+ default:return}
+ render()});
+/* ---------- start ---------- */
+(async()=>{db=await dbGet()||fresh();sweep();render();navigator.storage?.persist?.();
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+</script></body></html>
