@@ -21,7 +21,7 @@ h2{margin:6px 2px 10px;font-size:20px}h3{margin:18px 2px 8px;font-size:15px;colo
 .btn{background:var(--c2);border:0;border-radius:12px;padding:10px 14px}
 .btn.p{background:var(--ac);color:#10131a;font-weight:600}.btn.d{color:var(--bad)}
 .mut{color:var(--mut);font-size:13px}.emp{text-align:center;color:var(--mut);padding:18px 8px;font-size:14px}
-select,input[type=text],input[type=number],input[type=time],textarea{background:var(--c2);border:0;border-radius:10px;padding:10px;width:100%}
+select,input[type=date],input[type=text],input[type=number],input[type=time],textarea{background:var(--c2);border:0;border-radius:10px;padding:10px;width:100%}
 select.job{background:none;font-size:20px;font-weight:600;width:auto;padding:4px}
 .mh{display:flex;align-items:center;justify-content:space-between;background:var(--c1);border-radius:16px;padding:6px;margin:8px 0}
 .mh button{background:var(--c2);border:0;border-radius:12px;width:44px;height:44px;font-size:20px}
@@ -59,10 +59,29 @@ select.job{background:none;font-size:20px;font-weight:600;width:auto;padding:4px
 .li{display:flex;align-items:center;gap:8px;margin:2px 0}.li input[type=text]{background:none;padding:8px 2px}
 .li.dn input[type=text]{text-decoration:line-through;color:var(--mut)}
 [hidden]{display:none!important}
+
+:root{--ac:#9d8cff;--pk:#ff8fcb;--yl:#ffd36e}
+body{background:radial-gradient(800px 380px at 0 -5%,#4b2f8a66,transparent),radial-gradient(700px 380px at 100% 5%,#1d6f8a55,transparent),radial-gradient(600px 400px at 50% 110%,#8a2f6a44,transparent),var(--bg) fixed}
+.card,.up,.nt,.mh,.gr{background:linear-gradient(145deg,#222633,#2a2540)}
+.btn.p,.fab{background:linear-gradient(135deg,#9d8cff,#ff8fcb);color:#14161c}
+nav{background:#1b1e2ae6;backdrop-filter:blur(10px)}
+nav button.on{background:#ffffff14}nav button:nth-child(1).on{color:#ff8fcb}nav button:nth-child(2).on{color:#ffd36e}nav button:nth-child(3).on{color:#9be7d8}nav button:nth-child(4).on{color:#8ed1fc}nav button:nth-child(5).on{color:#cdb4f6}
+nav button.on span{transform:translateY(-2px) scale(1.15)}nav button span{transition:transform .2s}
+.day.today{background:#9d8cff26}.day.sel{outline-color:var(--pk)}
+.cov{height:130px;border-radius:20px;background:linear-gradient(135deg,#7b61ff,#ff8fcb 55%,#ffd36e) center/cover;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;margin-bottom:8px;position:relative;overflow:hidden}
+.cov b{color:#fff;font-size:19px;text-shadow:0 1px 8px #0009}.cov small{color:#ffffffcc;text-shadow:0 1px 6px #0009}
+.up{border-radius:16px;padding:12px;margin-bottom:10px}.up .tk{background:#ffffff0f;margin:8px 0 0}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}@keyframes pop{50%{transform:scale(1.25)}}@keyframes fd{from{opacity:0}}
+.tabin{animation:up .3s}.pn{animation:up .28s cubic-bezier(.2,.9,.3,1)}.bk,#ed.on{animation:fd .2s}
+.in{animation:up .38s both;animation-delay:calc(var(--i,0)*50ms)}
+.day em.pop,.ck.pop{animation:pop .4s}.fab{animation:pop .5s .15s}
+.day,.chip,.btn,.nt,.ck{transition:transform .12s}.day:active,.chip:active,.btn:active,.nt:active,.ck:active{transform:scale(.93)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app"><div id="main"></div>
 <nav>
 <button data-act="tab" data-t="cal"><span>📅</span>Календарь</button>
+<button data-act="tab" data-t="up"><span>⏳</span>Скоро</button>
 <button data-act="tab" data-t="st"><span>📊</span>Статистика</button>
 <button data-act="tab" data-t="nt"><span>📝</span>Заметки</button>
 <button data-act="tab" data-t="set"><span>⚙️</span>Настройки</button>
@@ -76,7 +95,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽',hrs=h=>(+h.toFixed(1))+' ч';
 const MN=d=>d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).replace(' г.','');
 const COL=['#f5c2e7','#cdb4f6','#a6e3a1','#fbd38d','#8ed1fc','#f9a8a8','#9be7d8','#e6e6a0'];
-const DOW=['вс','пн','вт','ср','чт','пт','сб'],today=ymd(new Date());
+const DOW=['вс','пн','вт','ср','чт','пт','сб'];let today=ymd(new Date());
 let db,S={tab:'cal',month:new Date(),smonth:new Date(),sel:today,brush:null,sort:'date',trash:false};
 /* ---------- storage ---------- */
 const idb=()=>new Promise((r,j)=>{const q=indexedDB.open('combo',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
@@ -90,18 +109,18 @@ function calc(t){let s=mins(t.s),e=mins(t.e);if(e<=s)e+=1440;const h=(e-s)/60;
  const am=Math.max(0,Math.min(e,mins(t.split||'18:00'))-s)/60;return{h,pay:am*(+t.am||0)+(h-am)*(+t.ev||0)}}
 function sum(a,b){let h=0,p=0,n=0;for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const t=tpl(db.shifts[db.job+'|'+ymd(d)]);if(t){const c=calc(t);h+=c.h;p+=c.pay;n++}}return{h,p,n}}
 const occurs=(t,k)=>t.rep=='none'?t.date==k:k>=t.date&&(t.rep=='daily'||t.days.includes(parse(k).getDay()));
-const tasksFor=k=>db.tasks.filter(t=>!t.archived&&occurs(t,k));
+const tasksFor=k=>db.tasks.filter(t=>!t.archived&&occurs(t,k)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
 const overdue=()=>db.tasks.filter(t=>!t.archived&&t.rep=='none'&&t.date<today&&!t.done[t.date]);
 function sweep(){let ch=0;overdue().forEach(t=>{if(t.warn&&t.warn<today){t.archived=true;ch=1}else if(!t.warn){t.warn=today;ch=1}});if(ch)save()}
 /* ---------- views ---------- */
 function cal(){const y=S.month.getFullYear(),m=S.month.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
  let c='<i></i>'.repeat(off);
  for(let d=1;d<=n;d++){const k=ymd(new Date(y,m,d)),t=tpl(db.shifts[db.job+'|'+k]);
-  c+=`<b class="day${k==S.sel?' sel':''}${k==today?' today':''}" data-act="day" data-d="${k}"><span>${d}</span>${t?`<em style="background:${t.color}">${esc(t.name)}</em>`:''}${tasksFor(k).length?'<u></u>':''}</b>`}
+  c+=`<b class="day${k==S.sel?' sel':''}${k==today?' today':''}" data-act="day" data-d="${k}"><span>${d}</span>${t?`<em class="${S.pop==k?'pop':''}" style="background:${t.color}">${esc(t.name)}</em>`:''}${tasksFor(k).length?'<u></u>':''}</b>`}
  const ms=sum(new Date(y,m,1),new Date(y,m+1,0)),od=overdue(),tl=db.tpls.filter(t=>t.job==db.job);
  const old=!db.lastBackup&&(Object.keys(db.shifts).length||db.notes.length)||db.lastBackup&&Date.now()-db.lastBackup>12096e5;
  const sk=db.shifts[db.job+'|'+S.sel],st=tpl(sk),tk=tasksFor(S.sel);
- return `<div class="row"><select class="job" data-act="jobsel">${db.jobs.map(j=>`<option value="${j.id}"${j.id==db.job?' selected':''}>${esc(j.name)}</option>`).join('')}</select></div>
+ return `<div class="cov" ${db.cover?`style="background-image:url(${db.cover})"`:''} data-act="cover"><b>Сегодня, ${parse(today).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}</b>${db.cover?'':'<small>🖼 тапни, чтобы поставить свою картинку</small>'}</div><div class="row"><select class="job\" data-act="jobsel">${db.jobs.map(j=>`<option value="${j.id}"${j.id==db.job?' selected':''}>${esc(j.name)}</option>`).join('')}</select></div>
  ${old?`<div class="card row"><span class="sp mut">Бэкап давно не делали. Данные живут только в этом телефоне.</span><button class="btn p" data-act="export">Сохранить</button></div>`:''}
  ${od.length?`<div class="warn"><b>Просрочено: ${od.length}</b><div class="mut">${od.slice(0,3).map(t=>esc(t.title)).join(', ')}${od.length>3?'…':''}<br>Если не ответить до завтра, уедет в архив само.</div><div class="row" style="margin-top:8px"><button class="btn p" data-act="odmove">На сегодня</button><button class="btn" data-act="odarch">В архив</button></div></div>`:''}
  <div class="mh"><button data-act="mv" data-n="-1">‹</button><b data-act="today">${MN(S.month)}</b><button data-act="mv" data-n="1">›</button></div>
@@ -113,12 +132,12 @@ function cal(){const y=S.month.getFullYear(),m=S.month.getMonth(),off=(new Date(
  ${tl.length?'':'<div class="emp">Шаблонов смен пока нет. Создай первый кнопкой «＋ Шаблон»: дальше смены ставятся в два тапа.</div>'}
  <h3>${parse(S.sel).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})}</h3>
  ${st?`<div class="card row"><span class="chip t" style="background:${st.color}">${esc(st.name)}</span><span class="sp mut">${st.s}–${st.e} · ${hrs(calc(st).h)}</span><b>${rub(calc(st).pay)}</b></div>`:''}
- ${tk.map(t=>`<div class="tk${t.done[S.sel]?' dn':''}"><button class="ck${t.done[S.sel]?' on':''}" data-act="tchk" data-id="${t.id}">✓</button><span data-act="tedit" data-id="${t.id}">${esc(t.title)}</span>${t.rep!='none'?'<small class="mut">↻</small>':''}</div>`).join('')||'<div class="emp">Дел нет. Подозрительно спокойно.</div>'}
+ ${tk.map(t=>`<div class="tk${t.done[S.sel]?' dn':''}"><button class="ck${t.done[S.sel]?' on':''}${S.pop==t.id?' pop':''}" data-act="tchk" data-id="${t.id}">✓</button><span data-act="tedit" data-id="${t.id}">${esc(t.title)}</span>${t.time?`<small class="mut">${t.time}</small>`:''}${t.rep!='none'?'<small class="mut">↻</small>':''}</div>`).join('')||'<div class="emp">Дел нет. Подозрительно спокойно.</div>'}
  <button class="btn p" style="width:100%" data-act="tadd">＋ Дело на этот день</button>`}
 function stats(){const y=S.smonth.getFullYear(),m=S.smonth.getMonth(),bars=[];
  for(let i=11;i>=0;i--){const f=new Date(y,m-i,1);bars.push({l:f.toLocaleDateString('ru-RU',{month:'short'}).replace('.',''),v:sum(f,new Date(f.getFullYear(),f.getMonth()+1,0)).p,c:!i})}
  const mx=Math.max(1,...bars.map(b=>b.v));
- const svg=bars.map((b,i)=>{const h=b.v/mx*120,x=i*29.5+4;return `<rect x="${x}" y="${150-h}" width="22" height="${Math.max(h,2)}" rx="5" fill="${b.c?'#8ab4ff':'#3a4050'}"/><text x="${x+11}" y="168" font-size="8.5" fill="#8a90a2" text-anchor="middle">${b.l}</text>${b.v?`<text x="${x+11}" y="${145-h}" font-size="8.5" fill="#e8eaf0" text-anchor="middle">${(b.v/1000).toFixed(b.v>=1e4?0:1)}к</text>`:''}`}).join('');
+ const svg=bars.map((b,i)=>{const h=b.v/mx*120,x=i*29.5+4;return `<rect x="${x}" y="${150-h}" width="22" height="${Math.max(h,2)}" rx="5" fill="${b.c?'#b69cff':'#3a4050'}"/><text x="${x+11}" y="168" font-size="8.5" fill="#8a90a2" text-anchor="middle">${b.l}</text>${b.v?`<text x="${x+11}" y="${145-h}" font-size="8.5" fill="#e8eaf0" text-anchor="middle">${(b.v/1000).toFixed(b.v>=1e4?0:1)}к</text>`:''}`}).join('');
  const A=sum(new Date(y,m,1),new Date(y,m,15)),B=sum(new Date(y,m,16),new Date(y,m+1,0)),nx=new Date(y,m+1,1);
  return `<h2>Статистика</h2><div class="mh"><button data-act="smv" data-n="-1">‹</button><b>${MN(S.smonth)}</b><button data-act="smv" data-n="1">›</button></div>
  <div class="card"><div class="mut">Аванс (1–15) · выплата 25 ${new Date(y,m,1).toLocaleDateString('ru-RU',{month:'long'})}</div><div class="big">${rub(A.p)}</div><div class="mut">${A.n} смен · ${hrs(A.h)}</div></div>
@@ -131,7 +150,7 @@ function notes(){let l=db.notes.filter(n=>S.trash?n.del:!n.del);
  return `<h2>${S.trash?'Корзина':'Заметки'}</h2><div class="chips">
  <button class="chip${S.sort=='date'?' on':''}" data-act="nsort" data-s="date">По дате</button><button class="chip${S.sort=='len'?' on':''}" data-act="nsort" data-s="len">По длине</button>
  <button class="chip${S.trash?' on':''}" data-act="ntrash">🗑 Корзина</button></div>
- ${l.map(n=>`<div class="nt" data-act="${S.trash?'':'nedit'}" data-id="${n.id}">${n.pin?'📌 ':''}<b>${esc(n.title||'Без названия')}</b><p>${esc(n.body||n.items.map(i=>i.t).join(', ')||(n.imgs.length?'📷 '+n.imgs.length:''))}</p>
+ ${l.map((n,x)=>`<div class="nt${S.anim?' in':''}" style="--i:${Math.min(x,10)};${n.color?`border-left:5px solid ${n.color};background:${n.color}22`:''}" data-act="${S.trash?'':'nedit'}" data-id="${n.id}">${n.pin?'📌 ':''}<b>${esc(n.title||'Без названия')}</b><p>${esc(n.body||n.items.map(i=>i.t).join(', ')||(n.imgs.length?'📷 '+n.imgs.length:''))}</p>
  ${S.trash?`<div class="row" style="margin-top:8px"><button class="btn" data-act="nrest" data-id="${n.id}">Вернуть</button><button class="btn d" data-act="nkill" data-id="${n.id}">Удалить навсегда</button></div>`:''}</div>`).join('')||`<div class="emp">${S.trash?'Корзина пуста. Как кошелёк за день до аванса.':'Пусто. Мысли где-то бродят, лови их.'}</div>`}
  ${S.trash?'':'<button class="fab" data-act="nnew">＋</button>'}`}
 function settings(){const tl=db.tpls.filter(t=>t.job==db.job),ar=db.tasks.filter(t=>t.archived).length;
@@ -143,11 +162,18 @@ function settings(){const tl=db.tpls.filter(t=>t.job==db.job),ar=db.tasks.filter
  <h3>Бэкап</h3><div class="card"><div class="mut" style="margin-bottom:8px">Всё в одном JSON-файле: смены, задачи, заметки с фото. Последний: ${db.lastBackup?new Date(db.lastBackup).toLocaleString('ru-RU'):'ещё не делали'}</div>
  <div class="row"><button class="btn p sp" data-act="export">Экспорт</button><button class="btn sp" data-act="import">Импорт</button></div><input id="imp" type="file" accept=".json,application/json" hidden></div>
  <h3>Архив задач</h3><button class="btn" style="width:100%" data-act="archive">Открыть архив (${ar})</button>`}
-function render(){$('#main').innerHTML={cal,st:stats,nt:notes,set:settings}[S.tab]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==S.tab))}
+function odBox(od){return od.length?`<div class="warn"><b>Просрочено: ${od.length}</b><div class="mut">${od.slice(0,3).map(t=>esc(t.title)).join(', ')}${od.length>3?'…':''}<br>Если не ответить до завтра, уедет в архив само.</div><div class="row" style="margin-top:8px"><button class="btn p" data-act="odmove">На сегодня</button><button class="btn" data-act="odarch">В архив</button></div></div>`:''}
+function upc(){const rel=n=>n==0?'Сегодня':n==1?'Завтра':n==2?'Послезавтра':'Через '+n+' дн.',at=i=>{const d=new Date(parse(today));d.setDate(d.getDate()+i);return d};
+ let ns='',h='';for(let i=0;i<60&&!ns;i++){const s=tpl(db.shifts[db.job+'|'+ymd(at(i))]);if(s)ns=`<div class="up in row"><span class="chip t" style="background:${s.color}">${esc(s.name)}</span><span class="sp">Ближайшая смена: <b>${rel(i).toLowerCase()}</b></span><span class="mut">${s.s}–${s.e}</span></div>`}
+ for(let i=0;i<30;i++){const dt=at(i),k=ymd(dt),ts=tasksFor(k),sh=tpl(db.shifts[db.job+'|'+k]);if(!ts.length&&!sh)continue;
+  h+=`<div class="up in" style="--i:${Math.min(i,10)}"><div class="row"><b>${rel(i)}</b><span class="sp mut">${dt.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})}</span>${sh?`<span class="chip t" style="background:${sh.color};padding:3px 8px;font-size:12px">${esc(sh.name)}</span>`:''}</div>
+  ${ts.map(t=>`<div class="tk${t.done[k]?' dn':''}"><button class="ck${t.done[k]?' on':''}${S.pop==t.id?' pop':''}" data-act="tchk" data-id="${t.id}" data-d="${k}">✓</button><span data-act="tedit" data-id="${t.id}">${esc(t.title)}</span><small class="mut">${t.time||'весь день'}</small></div>`).join('')}</div>`}
+ return `<h2>Что впереди</h2>${odBox(overdue())}${ns}${h||'<div class="emp">Впереди пусто. Либо всё сделано, либо ты что-то забыла.</div>'}<button class="fab" data-act="tadd">＋</button>`}
+function render(){const m=$('#main');m.innerHTML={cal,up:upc,st:stats,nt:notes,set:settings}[S.tab]();if(S.anim){m.classList.remove('tabin');void m.offsetWidth;m.classList.add('tabin')}S.anim=0;S.pop=null;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==S.tab))}
 /* ---------- sheets ---------- */
 const sheet=h=>{$('#sh').innerHTML=`<div class="bk" data-act="close"></div><div class="pn">${h}</div>`;$('#sh').classList.add('on')},closeSheet=()=>$('#sh').classList.remove('on');
 function taskSheet(id){const t=id?db.tasks.find(x=>x.id==id):{title:'',rep:'none',days:[]};
- sheet(`<h2>${id?'Дело':'Новое дело'}</h2><input type="text" id="k_t" value="${esc(t.title)}" placeholder="Что сделать?">
+ sheet(`<h2>${id?'Дело':'Новое дело'}</h2><input type="text" id="k_t" value="${esc(t.title)}" placeholder="Что сделать?"><div class="g3"><div><label>Когда (для повтора: с какого дня)</label><input type="date" id="k_dt" value="${t.date||(S.tab=='up'?today:S.sel)}"></div><div><label>Время (необязательно)</label><input type="time" id="k_tm" value="${t.time||''}"></div></div>
  <label>Повтор</label><select id="k_r" onchange="$('#k_d').hidden=this.value!='dow'"><option value="none"${t.rep=='none'?' selected':''}>Не повторять</option><option value="daily"${t.rep=='daily'?' selected':''}>Каждый день</option><option value="dow"${t.rep=='dow'?' selected':''}>По дням недели</option></select>
  <div id="k_d" class="row" style="flex-wrap:wrap;margin-top:8px" ${t.rep=='dow'?'':'hidden'}>${[1,2,3,4,5,6,0].map(d=>`<label style="margin:0"><input type="checkbox" value="${d}"${t.days.includes(d)?' checked':''}> ${DOW[d]}</label>`).join('')}</div>
  <div class="row" style="margin-top:16px"><button class="btn p sp" data-act="tsave" data-id="${id||''}">Сохранить</button>${id?`<button class="btn d" data-act="tarch" data-id="${id}">В архив</button>`:''}</div>`)}
@@ -169,6 +195,7 @@ function edit(id){S.ed=id;const n=db.notes.find(x=>x.id==id);
  <textarea data-f="body" placeholder="Текст заметки" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(n.body)}</textarea>
  ${n.items.map((i,x)=>`<div class="li${i.d?' dn':''}"><button class="ck${i.d?' on':''}" data-act="icheck" data-i="${x}">✓</button><input type="text" data-i="${x}" value="${esc(i.t)}"><button class="btn" data-act="idel" data-i="${x}">✕</button></div>`).join('')}
  <div class="row" style="margin:10px 0"><button class="btn" data-act="iadd">☑ Пункт</button><button class="btn" data-act="iph">📷 Фото</button></div><input id="ph" type="file" accept="image/*" multiple hidden>
+ <div class="sw" style="margin:6px 0 10px">${['',...COL].map(c=>`<button style="background:${c||'#3a4050'}" class="${(n.color||'')==c?'on':''}" data-act="ncol" data-c="${c}">${c?'':'∅'}</button>`).join('')}</div>
  ${n.imgs.map((s,x)=>`<div class="img"><img src="${s}"><button data-act="imgdel" data-i="${x}">✕</button></div>`).join('')}`;
  $('#ed').classList.add('on')}
 const curNote=()=>db.notes.find(x=>x.id==S.ed);
@@ -179,25 +206,26 @@ document.addEventListener('input',e=>{const n=S.ed&&curNote(),t=e.target;if(!n)r
  if(t.dataset.f){n[t.dataset.f]=t.value}else if(t.dataset.i&&t.type=='text'){n.items[t.dataset.i].t=t.value}else return;n.updated=Date.now();save()});
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.id=='ph'){const n=curNote();for(const f of t.files)n.imgs.push(await shrink(f));n.updated=Date.now();save();edit(n.id)}
+ if(t.id=='cv'&&t.files[0]){db.cover=await shrink(t.files[0]);save();closeSheet();render()}
  if(t.id=='imp'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());if(!d.jobs||!d.tpls)throw 0;if(confirm('Заменить все текущие данные данными из файла?')){db=d;save();render()}}catch{alert('Не похоже на бэкап этого приложения.')}t.value=''}
  if(t.dataset.act=='jobsel'){db.job=t.value;save();render()}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||el.tagName=='SELECT')return;const d=el.dataset,a=d.act,id=d.id;
  const tk=()=>db.tasks.find(t=>t.id==id),nt=()=>db.notes.find(n=>n.id==id);
  switch(a){
- case'tab':S.tab=d.t;break;
+ case'tab':S.tab=d.t;S.anim=1;break;
  case'mv':S.month=new Date(S.month.getFullYear(),S.month.getMonth()+ +d.n,1);break;
  case'smv':S.smonth=new Date(S.smonth.getFullYear(),S.smonth.getMonth()+ +d.n,1);break;
  case'today':S.month=new Date();S.sel=today;break;
  case'brush':S.brush=id||null;break;
- case'day':{S.sel=d.d;if(S.brush){const k=db.job+'|'+d.d;if(S.brush=='erase'||db.shifts[k]==S.brush)delete db.shifts[k];else db.shifts[k]=S.brush;save()}break}
+ case'day':{S.sel=d.d;if(S.brush){const k=db.job+'|'+d.d;if(S.brush=='erase'||db.shifts[k]==S.brush)delete db.shifts[k];else{db.shifts[k]=S.brush;S.pop=d.d}save()}break}
  case'jren':{const n=prompt('Название работы',db.jobs.find(j=>j.id==db.job).name);if(n)db.jobs.find(j=>j.id==db.job).name=n;save();break}
  case'jadd':{const n=prompt('Название новой работы');if(n){const j={id:uid(),name:n};db.jobs.push(j);db.job=j.id;save()}break}
  case'close':closeSheet();return;
  case'tadd':taskSheet();return;case'tedit':taskSheet(id);return;
  case'tsave':{const title=val('#k_t').trim();if(!title)return;const rep=val('#k_r'),days=[...document.querySelectorAll('#k_d input:checked')].map(x=>+x.value);
   if(rep=='dow'&&!days.length)return alert('Выбери хотя бы один день недели');
-  if(id){Object.assign(tk(),{title,rep,days})}else db.tasks.push({id:uid(),title,rep,days,date:S.sel,done:{},archived:false});save();closeSheet();break}
- case'tchk':{const t=tk();t.done[S.sel]=!t.done[S.sel];save();break}
+  const date=val('#k_dt')||S.sel,time=val('#k_tm')||'';if(id){Object.assign(tk(),{title,rep,days,date,time});delete tk().warn}else db.tasks.push({id:uid(),title,rep,days,date,time,done:{},archived:false});save();closeSheet();break}
+ case'tchk':{const t=tk(),k=d.d||S.sel;t.done[k]=!t.done[k];S.pop=id;save();break}
  case'tarch':tk().archived=true;save();closeSheet();break;
  case'odmove':overdue().forEach(t=>{t.date=today;delete t.warn});save();break;
  case'odarch':overdue().forEach(t=>t.archived=true);save();break;
@@ -212,7 +240,12 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
  case'export':{const b=new Blob([JSON.stringify(db)],{type:'application/json'}),u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download='combo-backup-'+today+'.json';x.click();db.lastBackup=Date.now();save();setTimeout(()=>URL.revokeObjectURL(u),5e3);break}
  case'import':$('#imp').click();return;
  case'nsort':S.sort=d.s;break;case'ntrash':S.trash=!S.trash;break;
- case'nnew':{const n={id:uid(),title:'',body:'',items:[],imgs:[],pin:false,created:Date.now(),updated:Date.now(),del:0};db.notes.push(n);edit(n.id);return}
+ case'nnew':sheet(`<h2>Какая заметка?</h2><div class="g3"><button class="btn" data-act="nmk" data-k="text">📝 Текст</button><button class="btn" data-act="nmk" data-k="list">☑ Чек-лист</button><button class="btn" data-act="nmk" data-k="photo">📷 С фото</button><button class="btn" data-act="nmk" data-k="idea">💡 Идея</button></div>`);return;
+ case'nmk':{const k=d.k,n={id:uid(),title:k=='idea'?'💡 ':'',body:'',items:k=='list'?[{t:'',d:false}]:[],imgs:[],pin:false,color:k=='idea'?COL[3]:k=='list'?COL[2]:k=='photo'?COL[4]:'',created:Date.now(),updated:Date.now(),del:0};db.notes.push(n);closeSheet();edit(n.id);if(k=='photo')$('#ph').click();return}
+ case'ncol':{const n=curNote();n.color=d.c;n.updated=Date.now();save();edit(S.ed);return}
+ case'cover':sheet(`<h2>Обложка</h2><button class="btn p" style="width:100%" data-act="cvpick">Выбрать картинку</button>${db.cover?'<button class="btn d" style="width:100%;margin-top:8px" data-act="cvdel">Убрать</button>':''}<input id="cv" type="file" accept="image/*" hidden>`);return;
+ case'cvpick':$('#cv').click();return;
+ case'cvdel':delete db.cover;save();closeSheet();break;
  case'nedit':edit(id);return;
  case'nrest':nt().del=0;save();break;
  case'nkill':if(!confirm('Удалить навсегда?'))return;db.notes=db.notes.filter(n=>n.id!=id);save();break;
@@ -226,7 +259,8 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
  case'imgdel':curNote().imgs.splice(d.i,1);save();edit(S.ed);return;
  default:return}
  render()});
+function tick(){const t=ymd(new Date());if(t==today)return;const was=S.sel==today;today=t;if(was){S.sel=t;S.month=new Date()}sweep();render()}
 /* ---------- start ---------- */
-(async()=>{db=await dbGet()||fresh();sweep();render();navigator.storage?.persist?.();
+(async()=>{db=await dbGet()||fresh();sweep();render();navigator.storage?.persist?.();setInterval(tick,3e4);document.addEventListener('visibilitychange',tick);
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script></body></html>
